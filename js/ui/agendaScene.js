@@ -44,7 +44,10 @@ export function drawAgendaScene(map, { voters, setterIndex, p0, path, passVoters
   for (let i = 1; i < path.length; i++) {
     map.arrow('lines', path[i - 1], path[i], { class: 'path-arrow' }, 9);
   }
-  path.slice(1, -1).forEach((p, i) => map.label('lines', p, String(i + 1), { dx: 8, dy: -8, class: 'map-note' }));
+  path.slice(1, -1).forEach((p, i) => {
+    map.dot('lines', p, { class: 'path-dot' }, 4);
+    map.label('lines', p, String(i + 1), { dx: 8, dy: -8, class: 'map-note' });
+  });
 
   voters.forEach((v, i) => map.voter(v, i, { className: i === setterIndex ? 'is-setter' : '' }));
   map.plan({ id: startLabel, pos: p0 }, { className: path.length > 1 ? 'dimmed' : '' });

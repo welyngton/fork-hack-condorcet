@@ -11,28 +11,29 @@
 
 /* 1. Tokens ---------------------------------------------------------------- */
 :root {
-  --bg: #f7f6f2;
+  --bg: #fafafa;
   --surface: #ffffff;
-  --surface-2: #efede6;
-  --text: #1d2321;
-  --muted: #5b6460;
-  --border: #d8d5cb;
+  --surface-2: #f1f1f1;
+  --text: #1b1b1b;
+  --muted: #5f5f5f;
+  --border: #dddddd;
   --accent: #2f7d5b;
   --accent-text: #ffffff;
   --focus: #1f6feb;
 
-  --v1: #2f6fb3;
-  --v2: #b5651d;
-  --v3: #8a3fa0;
-  --plan: #2b2f2e;
-  --plan-text: #ffffff;
+  /* Cores do mapa no estilo de quadro de aula (plano cartesiano). */
+  --voter: #7f7ff5;          /* ideais: círculo lavanda vazado */
+  --plan: #e5002b;           /* planos/candidatos: vermelho preenchido */
+  --plan-stroke: #6e0016;
+  --axis: #111111;
+  --map-bg: #ffffff;
   --pass: rgba(47, 160, 95, 0.28);
   --pass-stroke: rgba(47, 140, 85, 0.7);
   --target: rgba(205, 55, 55, 0.18);
   --target-stroke: #c03a3a;
   --test: #2fa05f;
   --best: #d29a00;
-  --grid: #e5e2d9;
+  --grid: #ececec;
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -45,7 +46,7 @@
   :root:not([data-theme="light"]) {
     --bg: #141816; --surface: #1c211f; --surface-2: #252b28; --text: #e7ebe8; --muted: #9aa49f;
     --border: #36403b; --accent: #4fb985; --accent-text: #0e1411; --focus: #6aa8ff;
-    --v1: #6aa8ec; --v2: #e79a55; --v3: #c38ad6; --plan: #e7ebe8; --plan-text: #141816;
+    --voter: #a3a3ff; --plan: #ff4d6a; --plan-stroke: #2a0008; --axis: #e7ebe8; --map-bg: #1c211f;
     --pass: rgba(79, 185, 133, 0.28); --pass-stroke: rgba(79, 185, 133, 0.8);
     --target: rgba(235, 90, 90, 0.2); --target-stroke: #ec6b6b; --test: #4fb985; --best: #f0c040; --grid: #2a312d;
     color-scheme: dark;
@@ -54,7 +55,7 @@
 :root[data-theme="dark"] {
   --bg: #141816; --surface: #1c211f; --surface-2: #252b28; --text: #e7ebe8; --muted: #9aa49f;
   --border: #36403b; --accent: #4fb985; --accent-text: #0e1411; --focus: #6aa8ff;
-  --v1: #6aa8ec; --v2: #e79a55; --v3: #c38ad6; --plan: #e7ebe8; --plan-text: #141816;
+  --voter: #a3a3ff; --plan: #ff4d6a; --plan-stroke: #2a0008; --axis: #e7ebe8; --map-bg: #1c211f;
   --pass: rgba(79, 185, 133, 0.28); --pass-stroke: rgba(79, 185, 133, 0.8);
   --target: rgba(235, 90, 90, 0.2); --target-stroke: #ec6b6b; --test: #4fb985; --best: #f0c040; --grid: #2a312d;
   color-scheme: dark;
@@ -132,10 +133,9 @@ p { margin: 0 0 12px; }
 .legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .rankings { list-style: none; padding: 0; margin: 0; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
-.swatch.voter-0 { background: var(--v1); }
-.swatch.voter-1 { background: var(--v2); }
-.swatch.voter-2 { background: var(--v3); }
-.swatch.vote { border-radius: 2px; height: 3px; width: 16px; background: var(--test); vertical-align: 3px; }
+.swatch.voter { background: transparent; border: 3px solid var(--voter); }
+.swatch.plan { background: var(--plan); border: 1.5px solid var(--plan-stroke); }
+.swatch.vote { border-radius: 2px; height: 3px; width: 16px; background: var(--voter); vertical-align: 3px; }
 .swatch.pass { border-radius: 3px; background: var(--pass); border: 1px solid var(--pass-stroke); }
 .swatch.target { border-radius: 3px; background: var(--target); border: 1px dashed var(--target-stroke); }
 
@@ -177,42 +177,45 @@ details.math[open] summary { margin-bottom: 8px; }
 
 .single-issue { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; display: grid; gap: 10px; }
 .line-map { width: 100%; height: auto; overflow: visible; }
+.line-map text { font-size: 15px; }
 .slider-row { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
 .slider { display: grid; gap: 2px; font-size: 14px; min-width: 200px; flex: 1; }
 
 /* 4. Mapa SVG -------------------------------------------------------------- */
 .map { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
 .map.clickable { cursor: crosshair; }
+.map-host { background: var(--map-bg); }
 .grid-line { stroke: var(--grid); stroke-width: 1; }
-.tick { fill: var(--muted); font-size: 12px; }
-.axis-label { fill: var(--muted); font-size: 13px; font-weight: 600; }
+.axis { stroke: var(--axis); stroke-width: 1.6; }
+.axis-arrow-head { fill: none; stroke: var(--axis); stroke-width: 1.6; stroke-linejoin: miter; }
+.tick { fill: var(--axis); font-size: 15px; }
+.axis-label { fill: var(--muted); font-size: 12px; }
 .axis-line { stroke: var(--muted); stroke-width: 1.5; }
 .map-note { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-.voter circle { stroke: var(--surface); stroke-width: 2; }
-.voter text { font-size: 13px; font-weight: 700; }
-.voter-0 circle { fill: var(--v1); } .voter-0 text { fill: var(--v1); }
-.voter-1 circle { fill: var(--v2); } .voter-1 text { fill: var(--v2); }
-.voter-2 circle { fill: var(--v3); } .voter-2 text { fill: var(--v3); }
-.voter.is-setter circle { stroke: var(--text); stroke-width: 3; }
-.voter-stroke-0 { stroke: var(--v1); }
-.voter-stroke-1 { stroke: var(--v2); }
-.voter-stroke-2 { stroke: var(--v3); }
+/* Ideais dos vizinhos: círculo vazado lavanda, rótulo numérico ao lado. */
+.voter .hit { fill: transparent; stroke: none; }
+.voter .mark { fill: var(--map-bg); stroke: var(--voter); stroke-width: 3.2; }
+.voter text { fill: var(--voter); font-size: 19px; }
+.voter.is-setter .mark { fill: var(--voter); fill-opacity: .35; stroke-width: 4; }
+.voter-stroke-0, .voter-stroke-1, .voter-stroke-2 { stroke: var(--voter); }
 
-.plan rect { fill: var(--plan); }
-.plan text { fill: var(--plan-text); font-size: 13px; font-weight: 700; }
+/* Planos: círculo vermelho preenchido com contorno escuro, letra vermelha. */
+.plan .mark { fill: var(--plan); stroke: var(--plan-stroke); stroke-width: 1.5; }
+.plan text { fill: var(--plan); font-size: 19px; }
 .plan.dimmed { opacity: .35; }
 
-.vote-line { stroke-width: 3; stroke-linecap: round; }
+.vote-line { stroke-width: 2.5; stroke-linecap: round; stroke-opacity: .8; }
 .dist-line { stroke-width: 2; stroke-dasharray: 5 4; }
-.cycle-arrow, .path-arrow { stroke: var(--text); stroke-width: 2.5; }
-.arrow-head { fill: var(--text); }
+.cycle-arrow, .path-arrow { stroke: var(--axis); stroke-width: 1.4; }
+.arrow-head { fill: var(--axis); }
 
-.test-plan circle { fill: var(--test); stroke: var(--surface); stroke-width: 2; }
+.test-plan circle { fill: var(--test); stroke: var(--map-bg); stroke-width: 2; }
 .test-plan text { fill: var(--test); font-size: 12px; font-weight: 700; }
-.current-plan circle { fill: var(--test); stroke: var(--text); stroke-width: 2; }
-.current-plan text { fill: var(--text); font-size: 12px; font-weight: 600; }
-.best-point { fill: var(--best); stroke: var(--surface); stroke-width: 2; }
+.current-plan circle { fill: var(--plan); stroke: var(--plan-stroke); stroke-width: 1.5; }
+.current-plan text { fill: var(--plan); font-size: 13px; }
+.path-dot { fill: var(--plan); opacity: .6; }
+.best-point { fill: var(--best); stroke: var(--map-bg); stroke-width: 2; }
 .limits-box { fill: none; stroke: var(--muted); stroke-dasharray: 6 4; }
 
 .pass-region { fill: var(--pass); }
@@ -222,6 +225,6 @@ details.math[open] summary { margin-bottom: 8px; }
 .draggable { cursor: grab; }
 .draggable.dragging { cursor: grabbing; }
 .draggable:focus-visible { outline: none; }
-.draggable:focus-visible circle { stroke: var(--focus); stroke-width: 4; }
+.draggable:focus-visible .mark, .draggable.test-plan:focus-visible circle { stroke: var(--focus); stroke-width: 4; }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

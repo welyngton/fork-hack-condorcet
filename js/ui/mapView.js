@@ -20,8 +20,8 @@ import { clampToBox, distance } from '../core/geometry.js';
 /** @typedef {import('../core/voting.js').Voter} Voter */
 /** @typedef {import('../core/voting.js').Plan} Plan */
 
-/** Margens internas (px) para caber os rótulos dos eixos. */
-const MARGIN = { top: 12, right: 14, bottom: 40, left: 46 };
+/** Margens internas (px). Os eixos ficam dentro da área, na origem. */
+const MARGIN = { top: 14, right: 16, bottom: 14, left: 14 };
 
 /** Ordem de desenho: camadas posteriores ficam por cima. */
 const LAYERS = ['grid', 'regions', 'circles', 'lines', 'points', 'overlay'];
@@ -29,11 +29,14 @@ const LAYERS = ['grid', 'regions', 'circles', 'lines', 'points', 'overlay'];
 export class MapView {
   /**
    * @param {HTMLElement} container elemento onde o SVG será inserido
-   * @param {{bounds: Box, axes: {x:string, y:string}, unit?: number, label?: string}} options
-   *   unit = pixels por unidade da escala
+   * @param {{bounds: Box, axes: {x:string, y:string}, unit?: number, gridStep?: number, label?: string}} options
+   *   unit = pixels por unidade da escala; gridStep = espaçamento da grade;
+   *   regionBounds = área onde regiões e círculos podem aparecer (padrão: o mapa todo)
    */
-  constructor(container, { bounds, axes, unit = 56, label = 'Mapa' }) {
+  constructor(container, { bounds, axes, unit = 56, gridStep = 2, regionBounds = bounds, label = 'Mapa' }) {
     this.bounds = bounds;
+    this.regionBounds = regionBounds;
+    this.gridStep = gridStep;
     this.axes = axes;
     this.unit = unit;
     this.width = MARGIN.left + MARGIN.right + (bounds.xMax - bounds.xMin) * unit;
@@ -115,53 +118,87 @@ export class MapView {
   // Desenho básico
   // ---------------------------------------------------------------------
 
-  /** Grade a cada unidade, com marcas e nomes dos eixos. */
+  /**
+   * Plano cartesiano no estilo de quadro de aula: grade clara a cada
+   * `gridStep` unidades, eixos pretos passando pela origem com setas nas
+   * pontas, números nas linhas da grade e "0" no canto da origem.
+   */
   drawGrid() {
     const g = this.layer('grid', { reset: true });
     const { xMin, xMax, yMin, yMax } = this.bounds;
-    for (let x = Math.ceil(xMin); x <= xMax; x++) {
+    const step = this.gridStep;
+
+    // Linhas da grade (somente múltiplos de `step`, exceto o próprio eixo).
+    for (let x = Math.ceil(xMin / step) * step; x <= xMax; x += step) {
+      if (x === 0) continue;
       const [px, top] = this.toScreen([x, yMax]);
       const [, bottom] = this.toScreen([x, yMin]);
       g.append(svg('line', { x1: px, y1: top, x2: px, y2: bottom, class: 'grid-line' }));
-      g.append(svg('text', { x: px, y: bottom + 16, class: 'tick', 'text-anchor': 'middle' }, [String(x)]));
     }
-    for (let y = Math.ceil(yMin); y <= yMax; y++) {
+    for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) {
+      if (y === 0) continue;
       const [left, py] = this.toScreen([xMin, y]);
       const [right] = this.toScreen([xMax, y]);
       g.append(svg('line', { x1: left, y1: py, x2: right, y2: py, class: 'grid-line' }));
-      g.append(svg('text', { x: left - 8, y: py + 4, class: 'tick', 'text-anchor': 'end' }, [String(y)]));
     }
-    const [cx, bottom] = this.toScreen([(xMin + xMax) / 2, yMin]);
-    g.append(svg('text', { x: cx, y: bottom + 34, class: 'axis-label', 'text-anchor': 'middle' }, [`${this.axes.x} →`]));
-    const [left, cy] = this.toScreen([xMin, (yMin + yMax) / 2]);
-    g.append(
-      svg('text', {
-        x: left - 32, y: cy, class: 'axis-label', 'text-anchor': 'middle',
-        transform: `rotate(-90 ${left - 32} ${cy})`,
-      }, [`${this.axes.y} →`]),
-    );
+
+    // Eixos pela origem (ou pela borda, se a origem estiver fora da área).
+    const ox = Math.min(Math.max(0, xMin), xMax);
+    const oy = Math.min(Math.max(0, yMin), yMax);
+    const [x0, y0] = this.toScreen([ox, oy]);
+    const [xEnd] = this.toScreen([xMax, oy]);
+    const [, yTop] = this.toScreen([ox, yMax]);
+    const [xStart] = this.toScreen([xMin, oy]);
+    const [, yBottom] = this.toScreen([ox, yMin]);
+    g.append(svg('line', { x1: xStart, y1: y0, x2: xEnd, y2: y0, class: 'axis', 'marker-end': `url(#${this.axisArrowId})` }));
+    g.append(svg('line', { x1: x0, y1: yBottom, x2: x0, y2: yTop, class: 'axis', 'marker-end': `url(#${this.axisArrowId})` }));
+
+    // Números das marcas, abaixo do eixo x e à esquerda do eixo y.
+    for (let x = Math.ceil(xMin / step) * step; x <= xMax - step / 4; x += step) {
+      if (x === 0) continue;
+      const [px] = this.toScreen([x, oy]);
+      g.append(svg('text', { x: px, y: y0 + 22, class: 'tick', 'text-anchor': 'middle' }, [String(x)]));
+    }
+    for (let y = Math.ceil(yMin / step) * step; y <= yMax - step / 4; y += step) {
+      if (y === 0) continue;
+      const [, py] = this.toScreen([ox, y]);
+      g.append(svg('text', { x: x0 - 10, y: py + 5, class: 'tick', 'text-anchor': 'end' }, [String(y)]));
+    }
+    g.append(svg('text', { x: x0 - 10, y: y0 + 22, class: 'tick', 'text-anchor': 'end' }, ['0']));
+
+    // Nomes dos eixos, discretos, junto às pontas das setas.
+    g.append(svg('text', { x: xEnd, y: y0 + 38, class: 'axis-label', 'text-anchor': 'end' }, [this.axes.x]));
+    g.append(svg('text', { x: x0 + 10, y: yTop + 4, class: 'axis-label', 'text-anchor': 'start' }, [this.axes.y]));
   }
 
-  /** clipPath com o retângulo da área do gráfico. */
+  /** clipPath com o retângulo onde regiões e círculos podem aparecer. */
   #addPlotClip() {
     this.plotClipId = uniqueId('plot');
-    const [x, y] = this.toScreen([this.bounds.xMin, this.bounds.yMax]);
+    const rb = this.regionBounds;
+    const [x, y] = this.toScreen([rb.xMin, rb.yMax]);
     this.defs.append(svg('clipPath', { id: this.plotClipId }, [
       svg('rect', {
         x, y,
-        width: (this.bounds.xMax - this.bounds.xMin) * this.unit,
-        height: (this.bounds.yMax - this.bounds.yMin) * this.unit,
+        width: (rb.xMax - rb.xMin) * this.unit,
+        height: (rb.yMax - rb.yMin) * this.unit,
       }),
     ]));
   }
 
-  /** Marcador de seta usado por `arrow()`. */
+  /** Marcadores de seta: um para `arrow()` e outro, aberto, para os eixos. */
   #addArrowMarker() {
+    this.axisArrowId = uniqueId('axis-arrow');
+    this.defs.append(
+      svg('marker', {
+        id: this.axisArrowId, viewBox: '0 0 10 10', refX: 9, refY: 5,
+        markerWidth: 9, markerHeight: 9, orient: 'auto', markerUnits: 'userSpaceOnUse',
+      }, [svg('path', { d: 'M1,1 L9,5 L1,9', class: 'axis-arrow-head' })]),
+    );
     this.arrowId = uniqueId('arrow');
     this.defs.append(
       svg('marker', {
         id: this.arrowId, viewBox: '0 0 10 10', refX: 9, refY: 5,
-        markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse',
+        markerWidth: 12, markerHeight: 12, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse',
       }, [svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'arrow-head' })]),
     );
   }
@@ -216,22 +253,26 @@ export class MapView {
    * @param {number} index usado para escolher a cor (voter-0, voter-1…)
    */
   voter(voter, index, { layerName = 'points', className = '' } = {}) {
+    const [dx, dy] = voter.labelOffset ?? [-14, -14];
     const g = svg('g', { class: `voter voter-${index} ${className}`, 'data-id': voter.id });
-    g.append(svg('circle', { cx: 0, cy: 0, r: 9 }));
-    g.append(svg('text', { x: 0, y: -14, 'text-anchor': 'middle' }, [voter.id]));
+    // Área de toque maior que o desenho, para facilitar o arraste.
+    g.append(svg('circle', { cx: 0, cy: 0, r: 16, class: 'hit' }));
+    g.append(svg('circle', { cx: 0, cy: 0, r: 7, class: 'mark' }));
+    g.append(svg('text', { x: dx, y: dy + 6, 'text-anchor': 'middle' }, [voter.label ?? voter.id]));
     this.moveTo(g, voter.ideal);
     this.layer(layerName).append(g);
     return g;
   }
 
   /**
-   * Plano (quadrado com letra).
+   * Plano/candidato: círculo vermelho preenchido com a letra ao lado.
    * @param {Plan} plan
    */
   plan(plan, { layerName = 'points', className = '' } = {}) {
+    const [dx, dy] = plan.labelOffset ?? [-18, -14];
     const g = svg('g', { class: `plan ${className}`, 'data-id': plan.id });
-    g.append(svg('rect', { x: -11, y: -11, width: 22, height: 22, rx: 4 }));
-    g.append(svg('text', { x: 0, y: 5, 'text-anchor': 'middle' }, [plan.id]));
+    g.append(svg('circle', { cx: 0, cy: 0, r: 9, class: 'mark' }));
+    g.append(svg('text', { x: dx, y: dy + 6, 'text-anchor': 'middle' }, [plan.id]));
     this.moveTo(g, plan.pos);
     this.layer(layerName).append(g);
     return g;
@@ -254,12 +295,17 @@ export class MapView {
    * @param {string} layerName
    * @param {Point} p
    * @param {string} className
-   * @param {string} [text] rótulo opcional acima do ponto
+   * @param {string} [text] rótulo opcional
+   * @param {[number, number]} [labelOffset] deslocamento do rótulo em pixels
+   *   (padrão: centralizado acima do ponto)
    */
-  marker(layerName, p, className, text) {
+  marker(layerName, p, className, text, labelOffset) {
     const g = svg('g', { class: className });
     g.append(svg('circle', { cx: 0, cy: 0, r: 8 }));
-    if (text) g.append(svg('text', { x: 0, y: -13, 'text-anchor': 'middle' }, [text]));
+    if (text) {
+      const [dx, dy] = labelOffset ?? [0, -13];
+      g.append(svg('text', { x: dx, y: dy, 'text-anchor': labelOffset ? 'start' : 'middle' }, [text]));
+    }
     this.moveTo(g, p);
     this.layer(layerName).append(g);
     return g;
