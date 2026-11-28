@@ -66,7 +66,7 @@ export function initCycle(root) {
     for (let i = 0; i < plans.length; i++) {
       for (let j = i + 1; j < plans.length; j++) {
         const { winner, loser } = majorityWinner(voters, plans[i], plans[j]);
-        if (winner) map.arrow('lines', winner.pos, loser.pos, { class: 'cycle-arrow' }, 16);
+        if (winner) map.arrow('lines', winner.pos, loser.pos, { class: 'cycle-arrow' }, 11);
       }
     }
     clear(resultBox);
@@ -76,8 +76,8 @@ export function initCycle(root) {
         html('strong', {}, [cw ? `${cw.id} é o vencedor de Condorcet.` : 'Não há vencedor de Condorcet: a maioria anda em círculo.']),
       ]),
       html('p', {}, ['As setas apontam do vencedor para o perdedor de cada confronto. Ordem de preferência de cada vizinho:']),
-      html('ul', { class: 'rankings' }, voters.map((v, i) =>
-        html('li', {}, [html('span', { class: `swatch voter-${i}` }), ` ${v.id}: ${ranking(v, plans).map((p) => p.id).join(' > ')}`]),
+      html('ul', { class: 'rankings' }, voters.map((v) =>
+        html('li', {}, [`${v.id}: ${ranking(v, plans).map((p) => p.id).join(' > ')}`]),
       )),
     );
   }

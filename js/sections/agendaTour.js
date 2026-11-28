@@ -12,7 +12,7 @@ import { num, point, signed } from '../ui/format.js';
 import { drawAgendaScene } from '../ui/agendaScene.js';
 import { planAgenda, isInTarget } from '../core/agenda.js';
 import { distance } from '../core/geometry.js';
-import { VOTERS, PLANS, MAP_BOUNDS, AXES, DEFAULT_SETTER } from '../data/scenario.js';
+import { VOTERS, PLANS, MAP_BOUNDS, POLICY_BOUNDS, AXES, DEFAULT_SETTER } from '../data/scenario.js';
 
 /** Distância máxima por rodada no tour: passos curtos deixam o zigue-zague visível. */
 const TOUR_MAX_JUMP = 1.2;
@@ -29,12 +29,12 @@ export function initAgendaTour(root) {
   const p0 = PLANS[0].pos;
 
   // Caminho curto (até entrar no alvo) e caminho longo (zigue-zague continuado).
-  const path = planAgenda(p0, voters, s, MAP_BOUNDS, { maxJump: TOUR_MAX_JUMP });
-  const longPath = planAgenda(p0, voters, s, MAP_BOUNDS, { maxJump: TOUR_MAX_JUMP, stopAtTarget: false, maxSteps: 8 });
+  const path = planAgenda(p0, voters, s, POLICY_BOUNDS, { maxJump: TOUR_MAX_JUMP });
+  const longPath = planAgenda(p0, voters, s, POLICY_BOUNDS, { maxJump: TOUR_MAX_JUMP, stopAtTarget: false, maxSteps: 8 });
   const finalPlan = longPath[longPath.length - 1];
 
   const map = new MapView(root.querySelector('[data-role="map"]'), {
-    bounds: MAP_BOUNDS, axes: AXES, label: 'Mapa do tour de manipulação de agenda',
+    bounds: MAP_BOUNDS, regionBounds: POLICY_BOUNDS, axes: AXES, label: 'Mapa do tour de manipulação de agenda',
   });
   const textBox = root.querySelector('[data-role="step-text"]');
   const tabsBox = root.querySelector('[data-role="tabs"]');

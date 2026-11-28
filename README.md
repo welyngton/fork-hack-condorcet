@@ -94,7 +94,9 @@ tests/                     Testes unitários do núcleo
 - **Nada fixo no código das seções.** Textos numéricos, passos do tour e regiões
   são calculados a partir de `js/data/scenario.js`. Mude o cenário e o resto se adapta
   (os testes de `tests/voting.test.js` conferem que o cenário ainda forma um ciclo).
-- **Cores por variáveis CSS.** O mapa usa classes; a paleta fica em `:root`.
+- **Cores por variáveis CSS.** O mapa usa classes; a paleta fica em `:root`. O visual segue o
+  estilo de quadro de aula: plano cartesiano com eixos na origem, planos como pontos vermelhos
+  e ideais como círculos lavanda vazados (`--plan`, `--voter`).
 
 ### Como estender
 

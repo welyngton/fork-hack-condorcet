@@ -12,10 +12,10 @@ import { MapView } from '../ui/mapView.js';
 import { html, clear } from '../ui/dom.js';
 import { num, point, signed, joinNames } from '../ui/format.js';
 import { drawAgendaScene } from '../ui/agendaScene.js';
-import { isInTarget, describeRound, suggestMove } from '../core/agenda.js';
+import { isInTarget, describeRound, suggestMove, inBox } from '../core/agenda.js';
 import { pairwiseVote } from '../core/voting.js';
 import { roundPoint } from '../core/geometry.js';
-import { VOTERS, PLANS, MAP_BOUNDS, AXES, DEFAULT_SETTER } from '../data/scenario.js';
+import { VOTERS, PLANS, MAP_BOUNDS, POLICY_BOUNDS, AXES, DEFAULT_SETTER } from '../data/scenario.js';
 
 /**
  * Inicializa a seção.
@@ -32,7 +32,7 @@ export function initPlayground(root) {
   };
 
   const map = new MapView(root.querySelector('[data-role="map"]'), {
-    bounds: MAP_BOUNDS, axes: AXES, label: 'Mapa interativo: clique para propor mudanças',
+    bounds: MAP_BOUNDS, regionBounds: POLICY_BOUNDS, axes: AXES, label: 'Mapa interativo: clique para propor mudanças',
   });
   map.root.classList.add('clickable');
   const statusBox = root.querySelector('[data-role="status"]');
@@ -65,6 +65,11 @@ export function initPlayground(root) {
   /** Tenta aprovar uma proposta. */
   function propose(p) {
     const proposal = roundPoint(p);
+    if (!inBox(proposal, POLICY_BOUNDS)) {
+      state.message = 'Fora da faixa possível: os investimentos não podem ser negativos.';
+      render();
+      return;
+    }
     const votes = pairwiseVote(voters, proposal, current());
     if (votes.forP.length >= 2) {
       state.path.push(proposal);
@@ -88,7 +93,7 @@ export function initPlayground(root) {
     // Alterna o aliado a cada rodada, como no tour da seção 3.
     const otherIdx = voters.map((_, i) => i).filter((i) => i !== state.setter);
     const ally = otherIdx[(state.path.length - 1) % otherIdx.length];
-    const next = suggestMove(current(), voters, state.setter, ally, MAP_BOUNDS, { maxJump: 1.5 });
+    const next = suggestMove(current(), voters, state.setter, ally, POLICY_BOUNDS, { maxJump: 1.5 });
     if (next) propose(next);
   });
 

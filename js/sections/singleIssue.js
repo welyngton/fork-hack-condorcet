@@ -28,7 +28,7 @@ export function initSingleIssue(host) {
   const width = 600;
   const pad = 30;
   const toX = (v) => pad + ((v - RANGE[0]) / (RANGE[1] - RANGE[0])) * (width - 2 * pad);
-  const figure = svg('svg', { viewBox: `0 0 ${width} 80`, class: 'line-map', role: 'img', 'aria-label': 'Linha com os três ideais' });
+  const figure = svg('svg', { viewBox: `0 0 ${width} 86`, class: 'line-map', role: 'img', 'aria-label': 'Linha com os três ideais' });
   const slider = (label, key) => {
     const input = html('input', { type: 'range', min: RANGE[0], max: RANGE[1], step: 0.1, value: state[key] });
     input.addEventListener('input', () => { state[key] = Number(input.value); render(); });
@@ -50,18 +50,18 @@ export function initSingleIssue(host) {
     }
     IDEALS.forEach((v, i) => {
       const g = svg('g', { class: `voter voter-${i}` }, [
-        svg('circle', { cx: toX(v.ideal[0]), cy: 40, r: 8 }),
+        svg('circle', { cx: toX(v.ideal[0]), cy: 40, r: 7, class: 'mark' }),
         svg('text', { x: toX(v.ideal[0]), y: 22, 'text-anchor': 'middle' }, [v.id]),
       ]);
       figure.append(g);
     });
     figure.append(svg('g', { class: 'plan' }, [
-      svg('rect', { x: toX(state.current) - 9, y: 52, width: 18, height: 18, rx: 3 }),
-      svg('text', { x: toX(state.current), y: 66, 'text-anchor': 'middle' }, ['a']),
+      svg('circle', { cx: toX(state.current), cy: 61, r: 8, class: 'mark' }),
+      svg('text', { x: toX(state.current), y: 80, 'text-anchor': 'middle' }, ['a']),
     ]));
     figure.append(svg('g', { class: 'test-plan' }, [
       svg('circle', { cx: toX(state.proposal), cy: 61, r: 8 }),
-      svg('text', { x: toX(state.proposal), y: 78, 'text-anchor': 'middle' }, ['p']),
+      svg('text', { x: toX(state.proposal), y: 80, 'text-anchor': 'middle' }, ['p']),
     ]));
 
     const votes = pairwiseVote(IDEALS, [state.proposal, 0], [state.current, 0]);

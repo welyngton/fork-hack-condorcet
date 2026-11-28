@@ -11,7 +11,7 @@ import { html, clear } from '../ui/dom.js';
 import { num, point } from '../ui/format.js';
 import { distance } from '../core/geometry.js';
 import { OBJECTIVES, minimize } from '../core/optimize.js';
-import { cloneVoters, PLANS, MAP_BOUNDS, AXES, DEFAULT_LIMITS } from '../data/scenario.js';
+import { cloneVoters, PLANS, MAP_BOUNDS, POLICY_BOUNDS, AXES, DEFAULT_LIMITS } from '../data/scenario.js';
 
 /** Rótulos do critério de comparação. */
 const OBJECTIVE_LABELS = {
@@ -47,10 +47,10 @@ export function initDistances(root) {
   // Marcadores persistentes: são movidos (não recriados) durante o arraste.
   const voterNodes = state.voters.map((v, i) => {
     const node = map.voter(v, i, { layerName: 'overlay' });
-    map.makeDraggable(node, () => v.ideal, (p) => { v.ideal = p; render(); }, { label: `Ideal de ${v.id}` });
+    map.makeDraggable(node, () => v.ideal, (p) => { v.ideal = p; render(); }, { limits: POLICY_BOUNDS, label: `Ideal de ${v.id}` });
     return node;
   });
-  const testNode = map.marker('overlay', state.test, 'test-plan', 'teste');
+  const testNode = map.marker('overlay', state.test, 'test-plan', 'em teste', [12, 20]);
   map.makeDraggable(testNode, () => state.test, (p) => { state.test = p; render(); }, {
     limits: state.limits, label: 'Plano em teste',
   });
@@ -129,8 +129,8 @@ export function initDistances(root) {
     const axis = key[0];
     const raw = Number(input.value);
     // Mantém o valor dentro do mapa e o mínimo abaixo do máximo.
-    const lo = axis === 'x' ? MAP_BOUNDS.xMin : MAP_BOUNDS.yMin;
-    const hi = axis === 'x' ? MAP_BOUNDS.xMax : MAP_BOUNDS.yMax;
+    const lo = axis === 'x' ? POLICY_BOUNDS.xMin : POLICY_BOUNDS.yMin;
+    const hi = axis === 'x' ? POLICY_BOUNDS.xMax : POLICY_BOUNDS.yMax;
     let v = Number.isFinite(raw) ? Math.min(hi, Math.max(lo, raw)) : state.limits[key];
     if (key.endsWith('Min')) v = Math.min(v, state.limits[`${axis}Max`]);
     else v = Math.max(v, state.limits[`${axis}Min`]);
