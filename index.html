@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paradoxo de Condorcet: ciclos, distâncias e agendas</title>
+  <meta name="description" content="Ensaio interativo sobre escolha social: ciclos de Condorcet, soma de distâncias e manipulação de agenda (teorema de McKelvey).">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232f7d5b'/%3E%3Cpath d='M9 20 16 8l7 12z' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- Toda a lógica está em módulos ES nativos; nenhum build é necessário. -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <div>
+        <p class="eyebrow">Teoria da escolha social</p>
+        <h1>Quem decide quando a maioria anda em círculos?</h1>
+      </div>
+      <button id="theme-toggle" class="btn btn-ghost" type="button" aria-pressed="false">Tema escuro</button>
+    </div>
+    <nav class="wrap toc" aria-label="Seções">
+      <a href="#sec1">1. O ciclo</a>
+      <a href="#sec2">2. Quanto pesa cada preferência?</a>
+      <a href="#sec3">3. A ordem das votações</a>
+      <a href="#sec4">4. Teste a ordem</a>
+    </nav>
+  </header>
+
+  <main id="conteudo" class="wrap">
+    <p class="lead">
+      Três vizinhos precisam decidir quanto investir na <strong>praça</strong> e na
+      <strong>iluminação</strong> da rua. Cada um tem um plano ideal e, entre duas
+      propostas, vota sempre na que fica mais perto do seu ideal. Parece justo decidir
+      por maioria, mas, como notou Condorcet no século XVIII, a maioria pode preferir
+      A a B, B a C e C a A ao mesmo tempo.
+    </p>
+
+    <!-- ============================================================= -->
+    <section id="sec1" class="section" aria-labelledby="sec1-title">
+      <h2 id="sec1-title"><span class="num">1</span> O ciclo</h2>
+      <p>
+        No mapa, o eixo horizontal é o investimento na praça e o vertical, na iluminação
+        (escala fictícia: quanto maior, mais dinheiro). Os círculos coloridos são os
+        ideais de V1, V2 e V3; os quadrados são os planos A, B e C. Escolha um confronto
+        para ver quem vota em quem.
+      </p>
+      <div class="figure">
+        <div class="map-host" data-role="map"></div>
+        <aside class="panel">
+          <div class="btn-row" role="group" aria-label="Confrontos">
+            <button class="btn" type="button" data-pair="A,B">A contra B</button>
+            <button class="btn" type="button" data-pair="B,C">B contra C</button>
+            <button class="btn" type="button" data-pair="C,A">C contra A</button>
+            <button class="btn btn-primary" type="button" data-pair="cycle">Ver o ciclo completo</button>
+          </div>
+          <div class="result" data-role="result" aria-live="polite"></div>
+          <ul class="legend">
+            <li><span class="swatch voter-0"></span> Ideal de V1</li>
+            <li><span class="swatch voter-1"></span> Ideal de V2</li>
+            <li><span class="swatch voter-2"></span> Ideal de V3</li>
+            <li><span class="swatch vote"></span> Voto (plano mais próximo)</li>
+          </ul>
+        </aside>
+      </div>
+
+      <h3>Três propostas, três maiorias</h3>
+      <p>
+        Cada confronto termina 2 a 1, e cada plano vence um rival e perde para o outro.
+        Não existe <em>vencedor de Condorcet</em>, isto é, um plano que derrote todos os
+        demais. A consequência prática: quem define a <strong>ordem</strong> das votações
+        define o resultado. Escolha qual par vota primeiro; o vencedor enfrenta o plano restante.
+      </p>
+      <div class="agenda-picker" data-role="agenda">
+        <label for="first-vote">Primeira votação:</label>
+        <select id="first-vote" data-role="agenda-select">
+          <option value="A,B|C">A contra B, depois o vencedor contra C</option>
+          <option value="B,C|A">B contra C, depois o vencedor contra A</option>
+          <option value="C,A|B">C contra A, depois o vencedor contra B</option>
+        </select>
+        <p class="result" data-role="agenda-result" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section id="sec2" class="section" aria-labelledby="sec2-title">
+      <h2 id="sec2-title"><span class="num">2</span> Quanto pesa cada preferência?</h2>
+      <p>
+        A votação par a par só olha para <em>quem</em> prefere cada plano, não para
+        <em>quanto</em>. Uma alternativa é medir o custo total: somar a distância de
+        cada plano até os três ideais. O plano com a menor soma é o que, no agregado,
+        deixa os vizinhos mais perto do que querem.
+      </p>
+      <p data-role="worked-example"></p>
+      <div class="figure">
+        <div class="map-host" data-role="map"></div>
+        <aside class="panel">
+          <p class="hint">Arraste o plano em teste (ponto verde) ou o ideal de um vizinho.</p>
+          <div class="field">
+            <label for="objective">Critério</label>
+            <select id="objective" data-role="objective">
+              <option value="sum">Menor soma das distâncias</option>
+              <option value="max">Menor distância máxima (pior caso)</option>
+            </select>
+          </div>
+          <table class="data-table" data-role="table">
+            <caption class="visually-hidden">Comparação dos planos</caption>
+            <thead><tr><th scope="col">Plano</th><th scope="col">Posição no mapa</th><th scope="col" data-role="value-header">Soma das distâncias</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="result" data-role="best" aria-live="polite"></p>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" data-action="best">Testar o ponto ótimo</button>
+            <button class="btn" type="button" data-action="plan" data-plan="A">Testar A</button>
+            <button class="btn" type="button" data-action="plan" data-plan="B">Testar B</button>
+            <button class="btn" type="button" data-action="plan" data-plan="C">Testar C</button>
+            <button class="btn btn-ghost" type="button" data-action="reset">Voltar ao exemplo</button>
+          </div>
+          <fieldset class="limits">
+            <legend>Limitar a faixa de investimento em cada tema</legend>
+            <div class="limits-grid">
+              <span></span><span>mín.</span><span>máx.</span>
+              <span>Praça</span>
+              <input type="number" step="0.5" data-limit="xMin" aria-label="Praça, mínimo">
+              <input type="number" step="0.5" data-limit="xMax" aria-label="Praça, máximo">
+              <span>Iluminação</span>
+              <input type="number" step="0.5" data-limit="yMin" aria-label="Iluminação, mínimo">
+              <input type="number" step="0.5" data-limit="yMax" aria-label="Iluminação, máximo">
+            </div>
+          </fieldset>
+        </aside>
+      </div>
+
+      <details class="math">
+        <summary>Problema de programação não linear</summary>
+        <p>
+          Seja <var>a<sub>ij</sub></var> a coordenada do ideal do vizinho <var>i</var> no tema
+          <var>j</var> e <var>x<sub>j</sub></var> o investimento escolhido no tema <var>j</var>.
+          Com <var>v</var> = 3 vizinhos e <var>n</var> = 2 temas, buscamos
+        </p>
+        <p class="formula">
+          min&nbsp;Z(x) = &sum;<sub>i=1</sub><sup>v</sup> &radic;( &sum;<sub>j=1</sub><sup>n</sup> (x<sub>j</sub> &minus; a<sub>ij</sub>)<sup>2</sup> )
+        </p>
+        <p class="formula">sujeito a &nbsp; L<sub>j</sub> &le; x<sub>j</sub> &le; U<sub>j</sub>, &nbsp; j = 1, …, n</p>
+        <p>
+          A função objetivo é convexa mas não linear (e não é diferenciável nos próprios
+          ideais), e as restrições formam uma caixa. Sem limites, a solução é o
+          <em>ponto de Fermat–Weber</em> dos três ideais. Aqui ela é encontrada por uma
+          busca em grade seguida de busca por padrões (veja <code>js/core/optimize.js</code>).
+          O critério alternativo, minimizar a maior distância, protege o vizinho mais
+          prejudicado em vez do total.
+        </p>
+      </details>
+
+      <h3>E se houvesse um só tema?</h3>
+      <p>
+        Com uma única dimensão, os ideais ficam numa linha e o ciclo desaparece. O
+        vizinho do meio sempre encontra um aliado para barrar qualquer mudança que afaste
+        o plano do centro: o ideal mediano vence todos os confrontos. Tente achar uma
+        proposta que derrote o plano atual quando ele está no ideal do meio.
+      </p>
+      <div class="single-issue" data-role="single-issue"></div>
+    </section>
+
+    <!-- ============================================================= -->
+    <section id="sec3" class="section" aria-labelledby="sec3-title">
+      <h2 id="sec3-title"><span class="num">3</span> Como a ordem favorece quem propõe</h2>
+      <p>
+        Suponha que V2 organiza a pauta. O plano atual é A, e cada mudança é aprovada se
+        dois dos três vizinhos a preferirem. Com propostas bem escolhidas, V2 consegue
+        levar a decisão para um plano que os outros dois acham <strong>pior que A</strong>,
+        embora cada passo tenha sido aprovado por maioria.
+      </p>
+      <div class="tabs" role="tablist" data-role="tabs" aria-label="Passos"></div>
+      <div class="figure">
+        <div class="map-host" data-role="map"></div>
+        <aside class="panel">
+          <div class="step-text" data-role="step-text" aria-live="polite"></div>
+          <div class="btn-row">
+            <button class="btn" type="button" data-action="prev">← Anterior</button>
+            <button class="btn btn-primary" type="button" data-action="next">Próximo passo →</button>
+          </div>
+          <ul class="legend">
+            <li><span class="swatch pass"></span> Mudanças que passam</li>
+            <li><span class="swatch target"></span> Planos piores que A para V1 e V3</li>
+          </ul>
+        </aside>
+      </div>
+
+      <details class="math">
+        <summary>Ver a geometria</summary>
+        <p>
+          Para cada vizinho <var>i</var>, os planos que ele prefere ao atual <var>z</var> formam
+          um disco centrado no seu ideal <var>x<sub>i</sub></var>, com raio ‖x<sub>i</sub> − z‖. Uma
+          proposta passa se estiver em pelo menos dois discos (a interseção de dois círculos).
+          A região-alvo é T = { p : ‖x<sub>i</sub> − p‖ &gt; ‖x<sub>i</sub> − p<sub>0</sub>‖ para os
+          dois vizinhos que não propõem }, isto é, fora dos dois círculos tracejados.
+        </p>
+        <p>
+          Um passo simples é z′ = z + ε(x<sub>i</sub> − z), com 0 &lt; ε &lt; 1: a distância até
+          x<sub>i</sub> vira (1 − ε) vezes a anterior. Alternando aliados, o proponente se afasta
+          de um vizinho por vez. O teorema de McKelvey (1976) mostra que, em mais de uma
+          dimensão e sem vencedor de Condorcet, é possível chegar a <em>qualquer</em> ponto
+          do mapa por uma sequência de votações majoritárias.
+          <a href="https://doi.org/10.1016/0022-0531(76)90040-5" target="_blank" rel="noopener">Leia o artigo original</a>.
+        </p>
+      </details>
+    </section>
+
+    <!-- ============================================================= -->
+    <section id="sec4" class="section" aria-labelledby="sec4-title">
+      <h2 id="sec4-title"><span class="num">4</span> Monte sua sequência de votações</h2>
+      <p>
+        Agora é com você. Escolha quem organiza a pauta e clique numa área verde para
+        propor uma mudança que pelo menos dois vizinhos preferem ao plano atual. As áreas
+        verdes são redesenhadas a cada aprovação. O objetivo é chegar à região vermelha,
+        fora dos dois círculos tracejados.
+      </p>
+      <div class="figure">
+        <div class="map-host" data-role="map"></div>
+        <aside class="panel">
+          <fieldset class="setter" data-role="setter">
+            <legend>Quem organiza?</legend>
+          </fieldset>
+          <p class="result" data-role="status" aria-live="polite"></p>
+          <div class="btn-row">
+            <button class="btn" type="button" data-action="suggest">Sugerir uma jogada</button>
+            <button class="btn" type="button" data-action="undo">Desfazer última mudança</button>
+            <button class="btn btn-ghost" type="button" data-action="reset">Voltar ao plano A</button>
+          </div>
+          <ul class="legend">
+            <li><span class="swatch pass"></span> Mudanças que passam</li>
+            <li><span class="swatch target"></span> <span data-role="target-legend">Planos piores que A para os outros dois</span></li>
+          </ul>
+        </aside>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table rounds" data-role="rounds">
+          <caption>Rodadas. Nas colunas dos vizinhos, (−) indica que o plano ficou mais perto do ideal e (+), mais longe.</caption>
+          <thead>
+            <tr><th scope="col">Rodada</th><th scope="col">Posição no mapa</th><th scope="col">Votos a favor</th><th scope="col">V1</th><th scope="col">V2</th><th scope="col">V3</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>
+        Reimplementação independente, em JavaScript puro, de um ensaio interativo sobre
+        teoria da escolha social. Código aberto em
+        <a href="https://github.com/welyngton/fork-hack-condorcet">GitHub</a>.
+      </p>
+    </div>
+  </footer>
+
+  <noscript><p class="wrap">Este ensaio interativo precisa de JavaScript habilitado.</p></noscript>
+</body>
+</html>

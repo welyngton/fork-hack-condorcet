@@ -1,0 +1,15 @@
+{
+  "name": "fork-hack-condorcet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ensaio interativo sobre teoria da escolha social (ciclo de Condorcet, soma de distâncias e manipulação de agenda) em JavaScript puro.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test 'tests/*.test.js'",
+    "build": "node scripts/build.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
